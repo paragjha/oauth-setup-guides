@@ -1,0 +1,68 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/heigin/components/ui/button";
+import { Card } from "@/heigin/components/ui/card";
+
+export function GenerateBox() {
+  const router = useRouter();
+  const [input, setInput] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    setError(null);
+    setStatus("Contacting agent…");
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input }),
+      });
+      if (!res.body) throw new Error("No stream");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let finalSlug: string | null = null;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        for (const line of decoder.decode(value).split("\n").filter(Boolean)) {
+          try {
+            const evt = JSON.parse(line);
+            if (evt.status) setStatus(evt.status);
+            if (evt.error) setError(evt.error);
+            if (evt.slug) finalSlug = evt.slug;
+          } catch {
+            /* ignore partial lines */
+          }
+        }
+      }
+      if (finalSlug) router.push(`/guides/${finalSlug}`);
+      else if (!error) setError("Agent did not return a guide.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStatus(null);
+    }
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          className="flex-1 bg-black/20 border border-white/10 rounded px-3 py-2 text-sm"
+          placeholder="App name or website (e.g. Linear, https://notion.so)"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && input.trim() && !status) run(); }}
+        />
+        <Button onClick={run} disabled={!input.trim() || !!status}>
+          {status ? "Working…" : "Generate"}
+        </Button>
+      </div>
+      {status && <div className="text-xs opacity-70 mt-2">{status}</div>}
+      {error && <div className="text-xs text-red-400 mt-2">{error}</div>}
+    </Card>
+  );
+}
