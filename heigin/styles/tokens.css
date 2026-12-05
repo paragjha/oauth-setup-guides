@@ -129,3 +129,41 @@
   --hg-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --hg-motion-ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hg-color-bg: #111111;
+    --hg-color-sidebar: #161616;
+    --hg-color-surface: #1a1a1a;
+    --hg-color-surface-hover: #252525;
+    --hg-color-surface-active: #2a2a2a;
+    --hg-color-border: #2e2e2e;
+    --hg-color-border-strong: #3d3d3d;
+    --hg-color-ink: #ececec;
+    --hg-color-muted: #8c8c8c;
+    --hg-color-faint: #5c5c5c;
+    --hg-color-accent: #ececec;
+    --hg-color-accent-hover: #cfcfcf;
+    --hg-color-accent-soft-bg: #252525;
+    --hg-color-accent-soft-ink: #d4d4d4;
+    --hg-color-on-accent: #111111;
+    --hg-color-info: #60a5fa;
+    --hg-color-info-soft-bg: #172554;
+    --hg-color-info-ink: #93bbfd;
+    --hg-color-danger: #f87171;
+    --hg-color-danger-soft-bg: #450a0a;
+    --hg-color-danger-ink: #fca5a5;
+    --hg-color-success: #4ade80;
+    --hg-color-success-soft-bg: #052e16;
+    --hg-color-success-ink: #86efac;
+    --hg-color-warning: #fbbf24;
+    --hg-color-warning-soft-bg: #451a03;
+    --hg-color-backdrop: rgb(0 0 0 / 0.5);
+    --hg-color-focus: #60a5fa;
+    --hg-color-input-focus-border: #8c8c8c;
+    --hg-color-ink-soft: color-mix(in oklab, #ececec 85%, transparent);
+    --hg-shadow-card: 0 1px 2px #00000020;
+    --hg-shadow-card-hover: 0 1px 3px #00000030;
+    --hg-shadow-popover: 0 0 0 1px #ffffff0a, 0 8px 24px -6px #0000004f;
+  }
+}

@@ -5,7 +5,10 @@ import Link from "next/link";
 import { Card } from "@/heigin/components/ui/card";
 import { Badge } from "@/heigin/components/ui/badge";
 import { FilterChip } from "@/heigin/components/crm/filter-chip";
+import { CheckCircle2, Clock, Hourglass } from "lucide-react";
 import type { StoredGuide } from "@/lib/store";
+import { shortDuration } from "@/lib/guide";
+import { AppLogo } from "./app-logo";
 
 const DIFFICULTY_TONE = { easy: "success", medium: "info", hard: "warning", gated: "danger" } as const;
 const DIFFICULTIES = ["easy", "medium", "hard", "gated"] as const;
@@ -55,23 +58,39 @@ export function LibraryGrid({ guides, managed }: { guides: StoredGuide[]; manage
         <Card><div className="opacity-70 text-sm">No guides match these filters.</div></Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {filtered.map((g) => (
-            <Link key={g.app.slug} href={`/guides/${g.app.slug}`} className="block">
-              <Card>
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="font-semibold">{g.app.name}</div>
-                  <div className="flex gap-2">
-                    <Badge tone={DIFFICULTY_TONE[g.verdict.difficulty as Difficulty]}>{g.verdict.difficulty}</Badge>
-                    {isManagedSlug(g.app.slug) && <Badge tone="neutral">managed available</Badge>}
+          {filtered.map((g) => {
+            const managedHere = isManagedSlug(g.app.slug);
+            const wait = g.wait[0]?.duration;
+            return (
+              <Link key={g.app.slug} href={`/guides/${g.app.slug}`} className="block h-full">
+                <Card interactive className="h-full flex flex-col">
+                  <div className="flex items-start gap-3">
+                    <AppLogo slug={g.app.slug} name={g.app.name} website={g.app.website} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold">{g.app.name}</span>
+                        <Badge tone={DIFFICULTY_TONE[g.verdict.difficulty as Difficulty]} size="sm">{g.verdict.difficulty}</Badge>
+                        {managedHere && <Badge tone="success" size="sm" icon={<CheckCircle2 />}>managed</Badge>}
+                      </div>
+                      <p className="text-sm text-[var(--hg-color-muted)] mt-1 line-clamp-2">{g.verdict.summary}</p>
+                    </div>
                   </div>
-                </div>
-                <p className="text-sm opacity-80">{g.verdict.summary}</p>
-                <div className="text-xs opacity-60 mt-3">
-                  Effort {g.effort.hours} · {g.verificationStatus.replace("_", " ")}
-                </div>
-              </Card>
-            </Link>
-          ))}
+                  <div className="mt-auto pt-4 grid grid-cols-2 gap-3 text-xs">
+                    <span className="flex items-center gap-1.5 min-w-0" title={g.effort.hours}>
+                      <Clock className="size-3.5 shrink-0 text-[var(--hg-color-muted)]" aria-hidden="true" />
+                      <span className="truncate"><span className="text-[var(--hg-color-muted)]">Effort </span>{shortDuration(g.effort.hours)}</span>
+                    </span>
+                    {wait && (
+                      <span className="flex items-center gap-1.5 min-w-0" title={wait}>
+                        <Hourglass className="size-3.5 shrink-0 text-[var(--hg-color-muted)]" aria-hidden="true" />
+                        <span className="truncate"><span className="text-[var(--hg-color-muted)]">Wait </span>{shortDuration(wait)}</span>
+                      </span>
+                    )}
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

@@ -124,3 +124,10 @@ export function toMarkdown(g: Guide): string {
   );
   return lines.join("\n");
 }
+
+// Leading duration of a free-text effort/wait string, e.g. "1–2h to set up the client; +4–8h…" → "1–2h".
+export function shortDuration(s: string): string {
+  let out = s.split(/;|\(|,| [—–-] (?=[A-Za-z])| to (?=[a-z])| for (?=[A-Za-z])/)[0].trim();
+  if (/^[\d.]+$/.test(out)) out += " h";
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}

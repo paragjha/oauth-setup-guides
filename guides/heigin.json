@@ -1,0 +1,115 @@
+{
+  "app": {
+    "name": "Heigin",
+    "slug": "heigin",
+    "website": "http://heigin.com/"
+  },
+  "checkedOn": "2024-03-30",
+  "verificationStatus": "agent_generated",
+  "verificationLog": [],
+  "verdict": {
+    "difficulty": "medium",
+    "summary": "Setting up a custom OAuth app for Heigin requires manually registering an application in the provider portal and configuring redirect URIs in Composio."
+  },
+  "needOwnApp": {
+    "managedAvailable": false,
+    "reasonsForOwnApp": [
+      "White-Labeling and Branding",
+      "Rate Limit Isolation",
+      "Security and Scope Control"
+    ],
+    "evidence": {
+      "level": "sourced",
+      "sourceUrl": "http://heigin.com/",
+      "note": "No managed Composio app exists for Heigin."
+    }
+  },
+  "effort": {
+    "hours": "1-2 hours",
+    "evidence": {
+      "level": "uncertain",
+      "note": "Estimated based on typical custom OAuth app setup times."
+    }
+  },
+  "wait": [
+    {
+      "path": "Developer Console Access / App Approval",
+      "duration": "Instant to 3 business days",
+      "evidence": {
+        "level": "uncertain",
+        "note": "Exact SLA not published by provider."
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "requirement": "Redirect URI Mismatch",
+      "appliesWhen": "The redirect URI configured in the Heigin developer console does not match the Composio callback URL.",
+      "howToProceed": "Double-check trailing slashes and ensure protocol (https) matches precisely between the console and Composio.",
+      "evidence": {
+        "level": "uncertain",
+        "note": "Standard OAuth gotcha."
+      }
+    }
+  ],
+  "steps": [
+    {
+      "title": "Access Developer Portal",
+      "detail": "Navigate to the Heigin developer dashboard or settings panel to create a new OAuth client.",
+      "owner": "human",
+      "consoleUrl": "http://heigin.com/",
+      "evidence": {
+        "level": "sourced",
+        "sourceUrl": "http://heigin.com/"
+      }
+    },
+    {
+      "title": "Register Custom OAuth App",
+      "detail": "Fill out app name, privacy policy URL, terms of service URL, and set the Redirect URI to https://backend.composio.dev/api/v3/toolkits/auth/callback.",
+      "owner": "human",
+      "evidence": {
+        "level": "sourced",
+        "sourceUrl": "http://heigin.com/"
+      }
+    },
+    {
+      "title": "Retrieve Credentials",
+      "detail": "Copy the generated Client ID and Client Secret from the Heigin developer portal.",
+      "owner": "human",
+      "evidence": {
+        "level": "uncertain",
+        "note": "Standard OAuth credential generation."
+      }
+    },
+    {
+      "title": "Configure Composio Integration",
+      "detail": "Provide the Client ID and Client Secret to Composio using the custom auth configuration.",
+      "owner": "agent",
+      "evidence": {
+        "level": "sourced",
+        "sourceUrl": "https://composio.dev/auth/heigin"
+      }
+    }
+  ],
+  "starter": {
+    "config": {
+      "fields": [
+        {
+          "field": "client_id",
+          "value": "YOUR_HEIGIN_CLIENT_ID",
+          "note": "Obtained from Heigin developer portal"
+        },
+        {
+          "field": "client_secret",
+          "value": "YOUR_HEIGIN_CLIENT_SECRET",
+          "note": "Obtained from Heigin developer portal"
+        }
+      ]
+    },
+    "composio": {
+      "callbackUrl": "https://backend.composio.dev/api/v3/toolkits/auth/callback",
+      "snippet": "from composio import ComposioToolSet, App\n\ntoolset = ComposioToolSet()\n# Configure custom auth for Heigin with your client credentials"
+    },
+    "agentPrompt": "Please guide the user through setting up a custom OAuth app for Heigin. Stop at every human step where the user needs to sign in, create the app in the Heigin portal at http://heigin.com/, and retrieve the Client ID and Client Secret."
+  }
+}

@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       const send = (obj: unknown) => { if (!closed) controller.enqueue(line(obj)); };
       const close = () => { if (!closed) { closed = true; controller.close(); } };
       try {
-        send({ status: `Resolving "${raw}" → ${slug}` });
+        send({ phase: "resolve", status: `Resolving "${raw}" → ${slug}` });
         const existing = force ? null : await readGuide(slug);
         if (existing) {
           send({ status: `Cached guide for ${existing.app.name}` });
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
         const managedHit = managed.includes(slug) || managed.includes(slug.replace(/-/g, "_"));
 
         // --- Step 1: research → markdown summary. Grounding is off (needs billing); can be re-enabled by passing tools: [{ googleSearch: {} }] to config. ---
-        send({ status: "Agent starting (Gemini 3.5 Flash Lite)…" });
+        send({ phase: "research", status: "Reading what the model knows about this provider…" });
         const researchPrompt = `Research how a developer sets up a custom OAuth app for "${raw}" to use with Composio.
 
 Facts you must find and name sources for:
@@ -86,7 +86,7 @@ Keep the output as plain markdown, under 2000 words. This research is the only s
           send({ error: "Research step returned no text (Gemini may have declined)." });
           return;
         }
-        send({ status: `Research done (${research.length} chars). Formatting to schema…` });
+        send({ phase: "format", status: `Research done (${research.length} chars). Structuring the guide…` });
 
         // --- Step 2: format into our Guide schema. No grounding here — Gemini supports schema only without tools. ---
         const jsonSchema = z.toJSONSchema(Guide);
@@ -126,6 +126,8 @@ ${research}`;
         }
         const guide = Guide.parse(parsed);
         guide.app.slug = slug; // our normalized slug wins; URL uses it
+        guide.checkedOn = new Date().toISOString().slice(0, 10);
+        send({ phase: "save", status: "Validated. Saving…" });
         await writeGenerated(guide);
         send({ status: `Saved ${guide.app.name}` });
         send({ slug });

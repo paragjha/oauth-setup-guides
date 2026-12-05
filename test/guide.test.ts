@@ -48,3 +48,12 @@ test("every curated guide validates and its slug matches the filename", () => {
     assert.equal(slugify(g.app.slug), g.app.slug);
   }
 });
+
+test("shortDuration keeps the leading duration", async () => {
+  const { shortDuration } = await import("../lib/guide.ts");
+  assert.equal(shortDuration("1–2h to set up the client; +4–8h to prepare"), "1–2h");
+  assert.equal(shortDuration("30 min — 1h for a single workspace via manifest; +2–4h"), "30 min — 1h");
+  assert.equal(shortDuration("none — credentials issued immediately"), "None");
+  assert.equal(shortDuration("Instant to 3 business days"), "Instant to 3 business days");
+  assert.equal(shortDuration("0.5"), "0.5 h");
+});
