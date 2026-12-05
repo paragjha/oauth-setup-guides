@@ -42,3 +42,10 @@ Review-kit items (scope justifications, demo video shot list) go under blockers,
 - Input can be a name or a URL. The agent resolves a canonical name and a normalized slug. Cached by slug, with an explicit Regenerate button. Basic per-IP rate limit.
 - Storage: curated guides in `guides/*.json`. Generated guides go to Vercel Blob in production (required) and `.data/` in local dev.
 - Setup uses `ANTHROPIC_API_KEY` in `.env.local`.
+
+## UI: HeiGin UI library (decided 2026-12-05)
+- Use HeiGin UI (https://github.com/paragjha/HeiGin-Design-Library) instead of plain Tailwind. Copy components with `node scripts/copy-component.mjs <names> --dest <dir>`, which copies each component plus its tokens and helpers and never overwrites existing files.
+- Candidate components: badge, card, tabs, button, kbd, toast, skeleton, spinner, empty-state, table, search-input. From crm/: agent-thinking and agent-task-trail (live generation view), trust-rung-badge and status-badge (evidence levels), page-header, record-header, metric-card, task-row, approval-card, detail-list, filter-chip, filter-toolbar, activity-timeline.
+- Some components use Base UI primitives and CSS modules, so their dependencies must be added to package.json.
+- License: HeiGin's license is proprietary. The owner (the user) approves this use. Add this line to the README: "HeiGin UI components used with permission of the copyright holder."
+- Open question before submitting: the copied source will sit in a repo shared with Composio. Confirm the owner is fine with that distribution, or keep the repo private and share it only with reviewers.
