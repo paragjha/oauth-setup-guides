@@ -48,4 +48,4 @@ Review-kit items (scope justifications, demo video shot list) go under blockers,
 - Candidate components: badge, card, tabs, button, kbd, toast, skeleton, spinner, empty-state, table, search-input. From crm/: agent-thinking and agent-task-trail (live generation view), trust-rung-badge and status-badge (evidence levels), page-header, record-header, metric-card, task-row, approval-card, detail-list, filter-chip, filter-toolbar, activity-timeline.
 - Some components use Base UI primitives and CSS modules, so their dependencies must be added to package.json.
 - License: HeiGin's license is proprietary. The owner (the user) approves this use. Add this line to the README: "HeiGin UI components used with permission of the copyright holder."
-- Open question before submitting: the copied source will sit in a repo shared with Composio. Confirm the owner is fine with that distribution, or keep the repo private and share it only with reviewers.
+- Distribution: the owner confirmed (2026-12-05) that the copied HeiGin source can be in the submission repo shared with Composio.
