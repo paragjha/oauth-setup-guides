@@ -4,18 +4,22 @@ import { useState } from "react";
 import { Button } from "@/heigin/components/ui/button";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
     <Button
       variant="secondary"
       size="sm"
       onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
+        try {
+          await navigator.clipboard.writeText(text);
+          setState("copied");
+        } catch {
+          setState("failed");
+        }
+        setTimeout(() => setState("idle"), 1500);
       }}
     >
-      {copied ? "Copied" : label}
+      {state === "copied" ? "Copied!" : state === "failed" ? "Copy failed" : label}
     </Button>
   );
 }

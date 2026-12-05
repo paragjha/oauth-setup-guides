@@ -205,9 +205,9 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
                       <Ev e={s.evidence} />
                     </div>
                   </div>
-                  <p className={`text-sm mt-1 ${muted}`}>{s.detail}</p>
+                  <p className={`text-sm mt-1 break-words ${muted}`}>{s.detail}</p>
                   {s.consoleUrl && (
-                    <a href={s.consoleUrl} target="_blank" rel="noreferrer" className="text-xs underline mt-1 inline-flex items-center gap-1">
+                    <a href={s.consoleUrl} target="_blank" rel="noreferrer" className="text-xs underline mt-1 inline-flex items-center gap-1 break-all">
                       Open console <ExternalLink className="size-3" aria-hidden="true" />
                     </a>
                   )}

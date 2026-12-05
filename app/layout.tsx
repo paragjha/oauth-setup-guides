@@ -19,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <header className="border-b border-white/10">
           <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-            <Link href="/" className="font-semibold tracking-tight">OAuth Setup Guides</Link>
+            <Link href="/" className="font-semibold tracking-tight"><span className="hidden sm:inline">OAuth Setup Guides</span><span className="sm:hidden">OAuth Guides</span></Link>
             <nav className="text-sm opacity-80 flex gap-5">
               <Link href="/">Library</Link>
               <Link href="/methodology">Methodology</Link>
