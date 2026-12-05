@@ -1,0 +1,94 @@
+{
+  "app": { "name": "Gmail (Google)", "slug": "gmail", "website": "https://developers.google.com/workspace/gmail/api" },
+  "checkedOn": "2026-12-05",
+  "verificationStatus": "agent_generated",
+  "verdict": {
+    "difficulty": "hard",
+    "summary": "Setting up the Google OAuth client is 1–2 hours of forms. The real cost is Google's review: sensitive Gmail scopes need brand verification, restricted scopes (gmail.readonly, gmail.modify, full-access) also need an annual third-party CASA security assessment. Expect weeks-to-months before public launch; testing mode works immediately but caps you at 100 test users and expires their auth every 7 days."
+  },
+  "needOwnApp": {
+    "managedAvailable": true,
+    "reasonsForOwnApp": [
+      "Your name (not Composio) on the Gmail consent screen that end users see — essential for enterprise sales",
+      "Custom scope selection outside Composio's managed set",
+      "Dedicated Google API quota (Gmail per-user and per-project rate limits)",
+      "Domain verification: Google requires every domain on the OAuth client to be verified in Search Console, and composio.dev isn't yours — so a production app that goes through Google verification needs a callback on your own domain that forwards to Composio"
+    ],
+    "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" }
+  },
+  "effort": {
+    "hours": "1–2h to set up the client; +4–8h to prepare a verification submission (demo video, scope justifications, privacy policy)",
+    "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" }
+  },
+  "wait": [
+    { "path": "Testing mode (External, ≤100 test users)", "duration": "none — works immediately, but each test user's auth expires after 7 days and must be reconnected", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail", "note": "Composio's Gmail page states: 'For external apps in Testing, Google generally expires data-scope authorizations after seven days.'" } },
+    { "path": "Internal (Google Workspace org only)", "duration": "none — no verification needed for users inside your Workspace", "evidence": { "level": "sourced", "sourceUrl": "https://support.google.com/cloud/answer/10311615" } },
+    { "path": "Published + sensitive scopes (e.g. gmail.send, gmail.compose)", "duration": "~2–6 weeks for OAuth brand verification review", "evidence": { "level": "uncertain", "note": "Google doesn't publish a fixed SLA; multi-week ranges are common. Verify with your own submission." } },
+    { "path": "Published + restricted scopes (gmail.readonly, gmail.modify, https://mail.google.com/)", "duration": "2–6 months end-to-end — brand verification + an annual third-party CASA security assessment", "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes" } }
+  ],
+  "blockers": [
+    {
+      "requirement": "Pick an audience: Internal vs External",
+      "appliesWhen": "you create the OAuth consent screen",
+      "howToProceed": "Internal (Workspace users only) skips all verification. External is for anyone with a Google account and triggers the verification path if you request sensitive/restricted scopes — start External in Testing mode while you build; submit for verification before public launch.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" }
+    },
+    {
+      "requirement": "Scope tier — none / sensitive / restricted — decides your approval path",
+      "appliesWhen": "every time you add or change a Gmail scope",
+      "howToProceed": "Start with non-sensitive scopes and ship v1 in testing mode. If you need gmail.send or gmail.compose, submit for brand verification. If you need gmail.readonly, gmail.modify, or full https://mail.google.com/, you're on the restricted path — budget for the CASA assessment (annual; paid; takes weeks). Consider whether you can use Gmail labels + search operators (less-restricted) instead of readonly over full mailboxes.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes" }
+    },
+    {
+      "requirement": "Domain verification in Google Search Console for every origin on the OAuth client",
+      "appliesWhen": "you submit for OAuth verification",
+      "howToProceed": "You cannot verify composio.dev. Register a callback URL on a domain you own (e.g. https://auth.yourapp.com/oauth/callback) that 302-redirects — preserving the full query string — to the Composio callback. Keep the Composio callback in the client's Authorized redirect URIs during setup, remove it after your custom callback works. Follow https://docs.composio.dev/docs/authentication/white-labeling-authentication#use-a-callback-url-on-your-own-domain.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" }
+    },
+    {
+      "requirement": "App homepage, privacy policy and app logo",
+      "appliesWhen": "External audience submitted for verification",
+      "howToProceed": "Needed on the OAuth consent screen before Google accepts a submission. Prepare before you submit; submissions are rejected on missing privacy policy more often than any other single reason.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview" }
+    },
+    {
+      "requirement": "Annual CASA Tier 2/3 third-party security assessment (restricted scopes only)",
+      "appliesWhen": "you request gmail.readonly, gmail.modify, or the full Gmail scope for a published app",
+      "howToProceed": "Google lists approved assessors. Budget: several thousand USD and 4–8 weeks of back-and-forth. Workaround while you wait: run on non-restricted scopes where you can (metadata, labels) and keep the broader-scope flow in Testing mode for a small user pool.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes" }
+    }
+  ],
+  "steps": [
+    { "title": "Pick scopes and read the tier each is in", "detail": "List the Gmail scopes the toolkit calls will use. Mark each as non-sensitive, sensitive or restricted per Google's reference.", "owner": "agent", "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes" } },
+    { "title": "Create / choose a Google Cloud project and enable the Gmail API", "detail": "Google Cloud Console → pick the project → APIs & Services → Library → 'Gmail API' → Enable.", "owner": "human", "consoleUrl": "https://console.cloud.google.com/apis/library/gmail.googleapis.com", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Draft branding: app name, support email, developer contact, homepage, privacy policy URL, logo", "detail": "These are user-visible; prepare them before touching the console.", "owner": "agent_drafts", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Configure Google Auth Platform → Branding", "detail": "Paste the drafted values. Choose Internal (Workspace) or External. If External and still in Testing, add each test user's Google account.", "owner": "human", "consoleUrl": "https://console.cloud.google.com/auth/branding", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Data Access → Add the chosen scopes", "detail": "Google warns you per scope whether it is sensitive or restricted. Keep the list minimal.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Create a Web OAuth client with the Composio redirect URI", "detail": "Clients → Create client → Web application. Authorized redirect URIs = https://backend.composio.dev/api/v3/toolkits/auth/callback (or your own-domain forwarder if you plan to submit for verification). Copy Client ID and secret.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Create the Composio Gmail Auth Config", "detail": "Dashboard → Auth Configs → Create → Gmail → OAuth 2.0 → Your Own Credentials. Paste Client ID and secret; pick scopes matching Google's. Save ac_... id.", "owner": "agent_drafts", "consoleUrl": "https://dashboard.composio.dev/~/project/auth-configs", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Connect your own Google account and confirm Active", "detail": "Open the auth config → Connect Account → approve (you'll see the 'app is in Testing' notice — expected). Verify Accounts shows Active.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/gmail" } },
+    { "title": "Draft the verification submission (only when going public)", "detail": "Scope justifications (one short paragraph per sensitive/restricted scope naming the exact user benefit), demo video script (unlisted YouTube, shows the full consent-grant-then-use flow), privacy policy update covering Google user data handling, CASA scope if restricted.", "owner": "agent_drafts", "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview" } },
+    { "title": "Submit for verification, book CASA assessor if restricted", "detail": "Submission goes through Google's Verification Center. If restricted, start the CASA engagement in parallel — don't wait for Google's initial response.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes" } }
+  ],
+  "starter": {
+    "config": {
+      "fields": [
+        { "field": "Audience", "value": "External · Testing (while you build)" },
+        { "field": "App name", "value": "<Your product>" },
+        { "field": "User support email", "value": "support@<your-domain>" },
+        { "field": "Developer contact email", "value": "dev@<your-domain>" },
+        { "field": "Application home page", "value": "https://<your-domain>" },
+        { "field": "Privacy policy URL", "value": "https://<your-domain>/privacy", "note": "Must mention how Google user data is used, retained, and shared — this is the #1 rejection reason." },
+        { "field": "Authorized redirect URI", "value": "https://backend.composio.dev/api/v3/toolkits/auth/callback", "note": "For production verification, replace with a callback on your own verified domain that forwards to this URL preserving the query string." },
+        { "field": "Scope: starting minimum", "value": "https://www.googleapis.com/auth/gmail.metadata", "note": "Non-sensitive-ish; good first-ship scope while planning upgrades." },
+        { "field": "Scope: sensitive example", "value": "https://www.googleapis.com/auth/gmail.send" },
+        { "field": "Scope: restricted example (CASA)", "value": "https://www.googleapis.com/auth/gmail.readonly" }
+      ]
+    },
+    "composio": {
+      "callbackUrl": "https://backend.composio.dev/api/v3/toolkits/auth/callback",
+      "snippet": "# Python — Gmail auth config, your own credentials\nfrom composio import Composio\n\ncomposio = Composio()\nsession = composio.create(\n    user_id=\"user_123\",\n    auth_configs={\n        \"gmail\": \"ac_your_gmail_config\",\n    },\n)\n\n# Optional: own-domain callback forwarder for Google verification.\n# app/oauth/callback/route.ts (Next.js):\n#   export function GET(req: Request) {\n#     const { search } = new URL(req.url);\n#     return new Response(null, {\n#       status: 302,\n#       headers: { Location: 'https://backend.composio.dev/api/v3/toolkits/auth/callback' + search }\n#     });\n#   }"
+    },
+    "agentPrompt": "Set up a Composio custom Gmail auth config, optimized for shipping fast while planning for Google verification.\n\nDo these yourself:\n1. List the exact Gmail scopes the user's tools need; classify each as non-sensitive, sensitive, or restricted using https://developers.google.com/workspace/gmail/api/auth/scopes. Flag any restricted scope and surface the CASA cost before the user commits.\n2. Draft branding fields (app name, description, support/dev email, privacy policy text covering Google user data).\n3. Prepare the Composio Auth Config snippet and, if the user plans to go public, a Next.js own-domain callback forwarder.\n4. If restricted: draft the scope justifications and a demo-video shot list.\n\nSTOP and hand back for every step that touches Google Cloud, pays for anything, or requires the user's identity:\n- Google Cloud Console: enable Gmail API, configure Auth Platform branding, add scopes, create the web OAuth client, copy Client ID/Secret.\n- Composio dashboard: create the auth config with the credentials, connect user's own Google account, confirm Active.\n- Submitting to Google Verification Center and booking a CASA assessor (if restricted).\n\nWhile waiting on verification, tell the user they can run in Testing mode with ≤100 users whose auth expires every 7 days."
+  }
+}

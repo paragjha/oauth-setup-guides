@@ -1,0 +1,73 @@
+{
+  "app": { "name": "GitHub", "slug": "github", "website": "https://github.com" },
+  "checkedOn": "2026-12-05",
+  "verificationStatus": "agent_generated",
+  "verdict": {
+    "difficulty": "easy",
+    "summary": "Self-serve in minutes. No review. Managed OAuth already works; bring your own only when you want your name on the consent screen, dedicated rate limits, or scopes beyond Composio's set."
+  },
+  "needOwnApp": {
+    "managedAvailable": true,
+    "reasonsForOwnApp": [
+      "Your app name on the GitHub consent screen",
+      "Dedicated GitHub API rate limits (not shared with other Composio customers)",
+      "Scopes beyond Composio's default set (e.g. workflow, codespace)",
+      "Access to GitHub organization resources requires an app you own for org-level install"
+    ],
+    "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app" }
+  },
+  "effort": {
+    "hours": "15–30 min",
+    "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github", "note": "Composio's own walkthrough is 9 steps across 2 consoles." }
+  },
+  "wait": [
+    { "path": "default (personal or org OAuth app)", "duration": "none — credentials issued immediately", "evidence": { "level": "sourced", "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app" } },
+    { "path": "organization-owned app on an org with restrictions", "duration": "minutes to days (org owner must approve the app for private resources)", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" } }
+  ],
+  "blockers": [
+    {
+      "requirement": "Choose OAuth App vs GitHub App",
+      "appliesWhen": "always",
+      "howToProceed": "Composio's GitHub toolkit uses OAuth App (OAuth2 client credentials). Use that to match the toolkit. If you want fine-grained permissions and short-lived tokens later, GitHub App is the long-term path, but it does not plug into Composio's stock GitHub auth config today.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" }
+    },
+    {
+      "requirement": "App owner decision (personal account vs organization)",
+      "appliesWhen": "you work on a team or need shared ownership",
+      "howToProceed": "Register under the GitHub organization that will maintain it; otherwise the app follows the individual's account if they leave.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" }
+    },
+    {
+      "requirement": "Organization access approval",
+      "appliesWhen": "users want the agent to touch private repos in an org with third-party-app restrictions",
+      "howToProceed": "Users can connect their personal account immediately; for org resources, an org owner clicks Approve in the org's third-party-access settings. Ship v1 without org access, then request it when needed.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data" }
+    }
+  ],
+  "steps": [
+    { "title": "Pick scopes you actually need", "detail": "Match them to the toolkit actions you expose. Common set: repo (public + private), user, gist, notifications, project, workflow, codespace. Drop any your agent doesn't use.", "owner": "agent", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" } },
+    { "title": "Decide app owner (you or an org)", "detail": "An app owned by a GitHub org lives with the team, not one person.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" } },
+    { "title": "Open GitHub Developer Settings → OAuth Apps → New OAuth App", "detail": "Profile avatar → Settings → Developer settings → OAuth Apps.", "owner": "human", "consoleUrl": "https://github.com/settings/developers", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" } },
+    { "title": "Draft the registration form values", "detail": "Application name (user-visible on consent screen), Homepage URL (your product page), Application description. Authorization callback URL: https://backend.composio.dev/api/v3/toolkits/auth/callback — Composio shows this in the Auth Config drawer; always paste the current one.", "owner": "agent_drafts", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" } },
+    { "title": "Register the app and generate a Client Secret", "detail": "Click Register application, then Generate a new client secret. GitHub shows the secret once — copy it into your password manager or secret store right away.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app" } },
+    { "title": "Create the Composio auth config", "detail": "In Composio dashboard → Auth Configs → Create → GitHub → OAuth2 → Use your own developer credentials. Paste Client ID and Secret. Save the ac_... ID.", "owner": "agent_drafts", "consoleUrl": "https://dashboard.composio.dev/~/project/auth-configs", "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app" } },
+    { "title": "Pass the auth config ID when you create a session", "detail": "composio.create(user_id=..., auth_configs={\"github\": \"ac_...\"}). Toolkits you don't list stay on managed auth.", "owner": "agent", "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app" } },
+    { "title": "Connect a test account and verify", "detail": "Open the auth config → Connect Account → approve GitHub consent screen → confirm the connection shows Active.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/github" } }
+  ],
+  "starter": {
+    "config": {
+      "fields": [
+        { "field": "Application name", "value": "<your product> via Composio", "note": "Shown to users on the GitHub consent screen." },
+        { "field": "Homepage URL", "value": "https://<your-product-domain>", "note": "A real public page you own." },
+        { "field": "Application description", "value": "Connects <your product>'s AI agent to your GitHub account to <one-sentence job>.", "note": "Optional but shown on consent screen." },
+        { "field": "Authorization callback URL", "value": "https://backend.composio.dev/api/v3/toolkits/auth/callback", "note": "Current Composio callback. Always use the value Composio's Auth Config drawer shows — v1/auth-apps/add is legacy." },
+        { "field": "Enable Device Flow", "value": "off", "note": "Only enable for CLI/IoT headless flows." }
+      ]
+    },
+    "composio": {
+      "callbackUrl": "https://backend.composio.dev/api/v3/toolkits/auth/callback",
+      "snippet": "# Python — pass your auth config id in the session\nfrom composio import Composio\n\ncomposio = Composio()\nsession = composio.create(\n    user_id=\"user_123\",\n    auth_configs={\n        \"github\": \"ac_your_github_config\",  # from Composio dashboard\n    },\n)\n\n# Secrets (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET) live only in Composio.\n# Your app never sees them."
+    },
+    "agentPrompt": "Set up a Composio custom OAuth config for GitHub for the user. Do these steps yourself:\n1. Read https://composio.dev/auth/github and confirm the current Composio callback URL (expect v3).\n2. Draft the Application name, Homepage URL, and Description from the project's README.\n3. Produce the exact scope list the project's tools need — start from: repo, user, gist, notifications, project, workflow, codespace, then prune.\n4. Prepare the Python/TS snippet that passes the auth config id in composio.create().\n\nSTOP and hand back to the user for these steps:\n- Sign in to GitHub and open Developer settings → OAuth Apps → New OAuth app.\n- Paste the drafted fields, register the app, generate the Client Secret (shown once), copy it to a password manager.\n- Open Composio dashboard, create the GitHub Auth Config with 'Use your own developer credentials', paste Client ID and Secret.\n- Connect a test account and confirm Active.\nReport back the auth config id (ac_...) so I can wire it in."
+  }
+}

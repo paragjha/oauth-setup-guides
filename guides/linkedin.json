@@ -1,0 +1,84 @@
+{
+  "app": { "name": "LinkedIn", "slug": "linkedin", "website": "https://developer.linkedin.com" },
+  "checkedOn": "2026-12-05",
+  "verificationStatus": "agent_generated",
+  "verdict": {
+    "difficulty": "gated",
+    "summary": "Creating the LinkedIn app and getting Client ID/Secret is a 30-minute self-serve step. The catch is scopes: LinkedIn gates anything beyond basic Sign In With LinkedIn behind 'Products'. The useful ones — Marketing Developer Platform (ads/organic posting), Advertising API, Lead Sync — require a Partner Program application that typically takes weeks to months and is routinely rejected. If managed OAuth covers the agent's needs, use it."
+  },
+  "needOwnApp": {
+    "managedAvailable": true,
+    "reasonsForOwnApp": [
+      "Your name and logo on the LinkedIn consent screen",
+      "Scopes beyond what Composio's managed app requests",
+      "Access to LinkedIn API products that require Partner Program approval (Marketing Developer Platform, Advertising API, Lead Sync, Community Management API)",
+      "Dedicated per-app rate limits on LinkedIn APIs"
+    ],
+    "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/toolkits/managed-auth" }
+  },
+  "effort": {
+    "hours": "30 min for the basic app; +4–10h to prepare each Partner Program application (business justification, screencasts, legal docs)",
+    "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" }
+  },
+  "wait": [
+    { "path": "Sign In With LinkedIn + basic profile scopes (openid, profile, email)", "duration": "none — scopes available to any app once you add the 'Sign In with LinkedIn using OpenID Connect' product", "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2" } },
+    { "path": "Share on LinkedIn (basic posting)", "duration": "none — self-serve product add", "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin" } },
+    { "path": "Marketing Developer Platform (organic company posting, analytics)", "duration": "weeks to months; application review with no fixed SLA, often rejected", "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/" } },
+    { "path": "Advertising API / Lead Sync / Community Management API", "duration": "months; partner program with business review", "evidence": { "level": "uncertain", "note": "LinkedIn publishes no SLA; multi-month timelines are the common agency report. Verify against your own application." } }
+  ],
+  "blockers": [
+    {
+      "requirement": "Company Page attached to the LinkedIn app",
+      "appliesWhen": "always — LinkedIn requires a Company Page as the app's owner",
+      "howToProceed": "If you don't have one, create a LinkedIn Company Page first (free, immediate). Developers at a client may need to ask the client's marketing team for admin rights on the company's existing page.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" }
+    },
+    {
+      "requirement": "Add 'Products' to unlock scopes",
+      "appliesWhen": "you need any scope beyond nothing",
+      "howToProceed": "In the app's Products tab: add Sign In with LinkedIn using OpenID Connect and Share on LinkedIn for self-serve features. For Marketing Developer Platform, click Request Access and submit the business justification form — this is the Partner Program gate.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication" }
+    },
+    {
+      "requirement": "Partner Program approval for useful APIs",
+      "appliesWhen": "the agent needs to post as a company page, read company analytics, pull ad data, sync leads, or access Community Management",
+      "howToProceed": "Submit the Partner Program application describing the end-user benefit, user volume, revenue model, and attach product screencasts. Expect weeks to months. Workaround while waiting: ship an MVP that uses only Sign In With LinkedIn + Share on LinkedIn for a personal profile post, so users get value immediately, and upgrade features once approved.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/" }
+    },
+    {
+      "requirement": "LinkedIn account verification badge may be required for some products",
+      "appliesWhen": "Partner Program applications for Marketing / Advertising",
+      "howToProceed": "LinkedIn increasingly requires verified developer and company accounts. Verify the developer account (ID or work email) before submitting.",
+      "evidence": { "level": "uncertain", "note": "Policy evolving; check current Partner Program requirements before submission." }
+    }
+  ],
+  "steps": [
+    { "title": "Confirm managed Composio OAuth is insufficient for the agent's planned actions", "detail": "Composio's managed LinkedIn app covers common read scopes; only bring your own when you need gated products below.", "owner": "agent", "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/toolkits/managed-auth" } },
+    { "title": "Prepare the LinkedIn Company Page, app name, logo, privacy URL", "detail": "Required to register the app. Use a 100×100+ logo.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" } },
+    { "title": "Create the app at developer.linkedin.com", "detail": "Developer portal → Create app → attach the Company Page → agree to API terms.", "owner": "human", "consoleUrl": "https://www.linkedin.com/developers/apps", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" } },
+    { "title": "Copy Client ID and Client Secret from the Auth tab", "detail": "Auth tab → Application credentials → copy immediately to a password manager.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" } },
+    { "title": "Set the Authorized Redirect URI to Composio's callback", "detail": "Auth tab → OAuth 2.0 settings → Authorized redirect URLs: https://backend.composio.dev/api/v3/toolkits/auth/callback", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" } },
+    { "title": "Add Products for the scopes you need", "detail": "Products tab → Sign In with LinkedIn using OpenID Connect + Share on LinkedIn (self-serve). Request Access on Marketing Developer Platform if needed — fill the business-justification form.", "owner": "agent_drafts", "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication" } },
+    { "title": "Create the Composio LinkedIn Auth Config with your credentials", "detail": "Dashboard → Auth Configs → Create → LinkedIn → OAuth2 → Use your own developer authentication. Paste Client ID and Secret, pick scopes.", "owner": "agent_drafts", "consoleUrl": "https://dashboard.composio.dev/~/project/auth-configs", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" } },
+    { "title": "Connect a test account and confirm Active", "detail": "Approve the LinkedIn consent screen; confirm the connection goes Active in the auth config.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://composio.dev/auth/linkedin" } },
+    { "title": "(If gated product) Draft and submit the Partner Program application", "detail": "Agent drafts the business-justification text and the screencast script covering end-user benefit, volume, and revenue model.", "owner": "agent_drafts", "evidence": { "level": "sourced", "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/" } }
+  ],
+  "starter": {
+    "config": {
+      "fields": [
+        { "field": "App name", "value": "<Your product>" },
+        { "field": "LinkedIn Company Page", "value": "<your company page URL>", "note": "Required; create one free if missing." },
+        { "field": "App logo", "value": "100×100+ PNG" },
+        { "field": "Privacy policy URL", "value": "https://<your-domain>/privacy" },
+        { "field": "Authorized redirect URL", "value": "https://backend.composio.dev/api/v3/toolkits/auth/callback" },
+        { "field": "Self-serve products to add first", "value": "Sign In with LinkedIn using OpenID Connect, Share on LinkedIn" },
+        { "field": "Gated products (require Partner Program)", "value": "Marketing Developer Platform, Advertising API, Lead Sync, Community Management API" }
+      ]
+    },
+    "composio": {
+      "callbackUrl": "https://backend.composio.dev/api/v3/toolkits/auth/callback",
+      "snippet": "# Python — LinkedIn auth config with your own credentials\nfrom composio import Composio\n\ncomposio = Composio()\nsession = composio.create(\n    user_id=\"user_123\",\n    auth_configs={\n        \"linkedin\": \"ac_your_linkedin_config\",\n    },\n)"
+    },
+    "agentPrompt": "Set up a custom LinkedIn Composio auth config. Be honest with the user that LinkedIn gates most useful APIs.\n\nDo these yourself:\n1. List what actions the agent will take on LinkedIn, map each to a required scope, and label every scope self-serve or Partner-Program-gated using https://learn.microsoft.com/en-us/linkedin/.\n2. If every action is self-serve (Sign In, Share on LinkedIn to personal profile), proceed; otherwise warn the user that gated APIs are weeks-to-months with no SLA, and propose an interim MVP that uses only the self-serve products.\n3. Draft app name, description, privacy policy snippet.\n4. If a gated product is required, draft the Partner Program business justification and a screencast shot list.\n\nSTOP and hand back for:\n- Creating the LinkedIn Company Page if missing.\n- developer.linkedin.com → Create app, copy Client ID and Secret, set the Composio redirect URL.\n- Products tab: add self-serve products, submit Request Access on gated ones.\n- Composio dashboard: create the Auth Config with 'Use your own developer authentication', connect a test account, confirm Active.\n\nThis guide was generated by the research agent. No real setup attempt was done — treat scope lists and timeline estimates as starting points, not verified facts."
+  }
+}

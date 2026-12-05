@@ -1,0 +1,77 @@
+{
+  "app": { "name": "Slack", "slug": "slack", "website": "https://slack.com" },
+  "checkedOn": "2026-12-05",
+  "verificationStatus": "agent_generated",
+  "verdict": {
+    "difficulty": "medium",
+    "summary": "Fast to set up with an app manifest, but Slack's Standard managed app is approved and gets higher rate limits — most teams should start there and only bring their own when they need their brand on the consent screen or a scope the managed apps don't request. Distributing a custom app to other workspaces needs Slack's app-review."
+  },
+  "needOwnApp": {
+    "managedAvailable": true,
+    "reasonsForOwnApp": [
+      "Your app name/icon on the Slack install screen in your users' workspaces",
+      "Scopes neither Standard nor Legacy managed apps request",
+      "Both message triggers AND Slack's higher approved-app rate limits (managed options force a choice: Standard = approved + higher limits but no message triggers; Legacy = all triggers but lower limits)",
+      "Faster polling / your own rate-limit quota"
+    ],
+    "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/toolkits/managed-auth#slack-managed-apps" }
+  },
+  "effort": {
+    "hours": "30 min — 1h for a single workspace via manifest; +2–4h to prepare a public distribution submission",
+    "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/reference/manifests" }
+  },
+  "wait": [
+    { "path": "single workspace (your own; unlisted)", "duration": "none — install immediately after creating the app", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/start/distributing" } },
+    { "path": "Slack App Directory listing / public distribution", "duration": "weeks — review rounds plus legal/privacy checks", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/start/distributing/guidelines", "note": "Slack's app review timelines are not published as a fixed SLA; multi-week ranges are the common report." } },
+    { "path": "approved-app rate limits", "duration": "only granted after successful App Directory review", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/apis/rate-limits" } }
+  ],
+  "blockers": [
+    {
+      "requirement": "Choose Composio Managed (Standard or Legacy) vs your own app",
+      "appliesWhen": "always, before you do anything else",
+      "howToProceed": "Default: Composio Managed Standard — approved by Slack, higher limits, every trigger except 4 new-message ones. Pick Legacy only if the agent reacts to new channel/DM/bot messages. Only bring your own if you need both high limits AND message triggers, or scopes neither managed app requests.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/toolkits/managed-auth#slack-managed-apps" }
+    },
+    {
+      "requirement": "Enable 'Public Distribution' and pass app review (only to install in workspaces other than your own)",
+      "appliesWhen": "you ship the app to customer workspaces outside your own org",
+      "howToProceed": "For internal use, keep the app unlisted in your workspace and skip review entirely. For external users, submit to the Slack App Directory: privacy policy URL, support URL, a short demo video, OAuth scope justifications, and a security questionnaire. Start the submission early.",
+      "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/start/distributing" }
+    },
+    {
+      "requirement": "Bot vs user scopes decision",
+      "appliesWhen": "always",
+      "howToProceed": "Bot scopes (chat:write, channels:history, ...) let the app act as itself in channels it's added to. User scopes (users:read, etc.) act as the installing user — avoid unless you truly need them (more scopes = more review friction).",
+      "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/scopes" }
+    }
+  ],
+  "steps": [
+    { "title": "Confirm managed is not enough", "detail": "Re-read the Standard vs Legacy table; if either works, create a Composio Managed auth config instead and stop here.", "owner": "agent", "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/toolkits/managed-auth#slack-managed-apps" } },
+    { "title": "Draft the app manifest", "detail": "A YAML or JSON manifest that declares name, description, bot/user scopes, redirect URL and event subscriptions. Copying a manifest beats clicking through the UI — see starter kit.", "owner": "agent", "consoleUrl": "https://api.slack.com/reference/manifests", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/reference/manifests" } },
+    { "title": "Create the app from manifest", "detail": "api.slack.com/apps → Create New App → From an app manifest → pick a workspace → paste the manifest. Slack validates and creates the app in one step.", "owner": "human", "consoleUrl": "https://api.slack.com/apps", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/reference/manifests#creating" } },
+    { "title": "Copy Client ID, Client Secret, Signing Secret", "detail": "Basic Information → App Credentials. Store the Signing Secret too even if Composio doesn't ask for it — needed for future event-verification work.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/authentication/basics" } },
+    { "title": "Create the Composio Slack Auth Config with your credentials", "detail": "Dashboard → Auth Configs → Create → Slack → OAuth2 → Use your own developer credentials. Save the ac_... id.", "owner": "agent_drafts", "consoleUrl": "https://dashboard.composio.dev/~/project/auth-configs", "evidence": { "level": "sourced", "sourceUrl": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app" } },
+    { "title": "Install into your own workspace to test", "detail": "In the Slack app page → Install App → Install to Workspace → approve. Verify a token is issued and Composio shows Active.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/start/distributing" } },
+    { "title": "(Optional) Submit for Slack App Directory", "detail": "Required only to install in other workspaces. Enable Public Distribution, fill the submission form, attach a demo video and privacy policy, and wait.", "owner": "human", "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/start/distributing" } }
+  ],
+  "starter": {
+    "config": {
+      "fields": [
+        { "field": "Display information → App name", "value": "<Your product>", "note": "Shown on consent screen when users install." },
+        { "field": "OAuth redirect URL", "value": "https://backend.composio.dev/api/v3/toolkits/auth/callback" },
+        { "field": "Bot Token Scopes (sample)", "value": "chat:write, channels:read, channels:history, groups:read, im:read, users:read" },
+        { "field": "Public distribution", "value": "off while testing in your own workspace" }
+      ],
+      "manifest": {
+        "format": "yaml",
+        "content": "display_information:\n  name: \"<Your product>\"\n  description: \"AI agent that acts in Slack on the user's behalf via Composio.\"\n  background_color: \"#111111\"\nfeatures:\n  bot_user:\n    display_name: \"<yourproduct-bot>\"\n    always_online: true\noauth_config:\n  redirect_urls:\n    - https://backend.composio.dev/api/v3/toolkits/auth/callback\n  scopes:\n    bot:\n      - chat:write\n      - channels:read\n      - channels:history\n      - groups:read\n      - im:read\n      - users:read\nsettings:\n  org_deploy_enabled: false\n  socket_mode_enabled: false\n  token_rotation_enabled: false",
+        "evidence": { "level": "sourced", "sourceUrl": "https://api.slack.com/reference/manifests", "note": "Shape per Slack's manifest reference; tune scopes before pasting." }
+      }
+    },
+    "composio": {
+      "callbackUrl": "https://backend.composio.dev/api/v3/toolkits/auth/callback",
+      "snippet": "# Python — pass your Slack auth config id\nfrom composio import Composio\n\ncomposio = Composio()\nsession = composio.create(\n    user_id=\"user_123\",\n    auth_configs={\n        \"slack\": \"ac_your_slack_config\",\n    },\n)"
+    },
+    "agentPrompt": "Decide first whether the user needs a custom Slack app at all. Do these yourself:\n1. Read https://docs.composio.dev/toolkits/managed-auth#slack-managed-apps. If Standard managed works (no new-message triggers needed and the managed scopes cover the planned tools), draft a Composio Managed Slack Auth Config and stop.\n2. If a custom app is really needed, draft a Slack app manifest (YAML). Include: name, description, bot user, the OAuth redirect URL, and only the bot scopes the agent's tools use. Prefer bot scopes over user scopes.\n3. Prepare the Python snippet passing the auth config id in composio.create().\n\nSTOP and hand back for:\n- api.slack.com/apps → Create New App → From an app manifest → paste the manifest → create.\n- Copy Client ID, Client Secret, Signing Secret.\n- Composio dashboard → Auth Configs → Create Slack config with 'Use your own developer credentials'.\n- Install to the test workspace, confirm Active.\n- Only enable Public Distribution if the agent must install into other workspaces; submission to the App Directory takes weeks."
+  }
+}
