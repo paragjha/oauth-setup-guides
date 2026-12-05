@@ -1,11 +1,15 @@
+import { connection } from "next/server";
 import { listGuides, managedList } from "@/lib/store";
 import { PageHeader } from "@/heigin/components/crm/page-header";
 import { MetricCard, MetricGroup } from "@/heigin/components/crm/metric-card";
 import { GenerateBox } from "./generate-box";
 import { LibraryGrid } from "./library-grid";
 
-export default function Home() {
-  const guides = listGuides();
+export const instant = false;
+
+export default async function Home() {
+  await connection();
+  const guides = await listGuides();
   const managed = managedList();
   return (
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-8">

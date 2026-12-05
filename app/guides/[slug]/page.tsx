@@ -9,8 +9,8 @@ import { MetricCard, MetricGroup } from "@/heigin/components/crm/metric-card";
 import { StarterKit } from "./starter-kit";
 import { CopyButton } from "./copy-button";
 
-export function generateStaticParams() {
-  return listGuides().map((g) => ({ slug: g.app.slug }));
+export async function generateStaticParams() {
+  return (await listGuides()).map((g) => ({ slug: g.app.slug }));
 }
 
 const DIFFICULTY_TONE = { easy: "success", medium: "info", hard: "warning", gated: "danger" } as const;
@@ -29,7 +29,7 @@ function Ev({ e }: { e: Guide["steps"][number]["evidence"] }) {
 
 export default async function GuidePage({ params }: PageProps<"/guides/[slug]">) {
   const { slug } = await params;
-  const g = readGuide(slug);
+  const g = await readGuide(slug);
   if (!g) notFound();
   const c = ownerCounts(g);
 

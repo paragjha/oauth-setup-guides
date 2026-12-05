@@ -48,7 +48,7 @@ Swapping the provider: all of this lives in `app/api/generate/route.ts`. The sch
 - All four curated guides are `agent_generated`. No real end-to-end OAuth-app setup was done; step labels in provider consoles may have drifted since Composio's own screenshots. [docs/verification.md](docs/verification.md) names what was and wasn't checked.
 - Approval timelines (Google verification, Slack App Directory, LinkedIn Partner Program) are provider-published ranges or agency reports; none is a measured sample.
 - Live generation runs without Google Search grounding, so a generated guide's URLs reflect what the model remembers, not what's live right now — hence the `agent_generated` label.
-- The `/api/generate` rate limit is in-memory per worker (resets on cold start). Vercel Blob storage and deployment to Vercel are wired in `lib/store.ts` but not exercised in production; on Vercel these need `BLOB_READ_WRITE_TOKEN` (the store throws a clear error if missing).
+- The `/api/generate` rate limit is in-memory per worker (resets on cold start). Vercel Blob storage is wired in `lib/store.ts` and activates automatically when `BLOB_READ_WRITE_TOKEN` is set (generated guides go to the `guides/` prefix in Blob); the local `.data/` path is dev-only. Not yet exercised against a live Blob store.
 - `slugify` picks the label before the TLD, which gets multi-part TLDs (`.co.uk`) and marketing subdomains wrong. The agent's canonical slug is meant to override.
 
 ## Credits

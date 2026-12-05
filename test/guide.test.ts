@@ -27,8 +27,8 @@ const fixture: Guide = {
     { title: "Fill fields", detail: "Paste values", owner: "agent", evidence: { level: "uncertain" } },
   ],
   starter: {
-    config: { fields: [{ field: "Redirect URI", value: "https://backend.composio.dev/api/v1/auth-apps/add" }] },
-    composio: { callbackUrl: "https://backend.composio.dev/api/v1/auth-apps/add", snippet: "// snippet" },
+    config: { fields: [{ field: "Redirect URI", value: "https://backend.composio.dev/api/v3/toolkits/auth/callback" }] },
+    composio: { callbackUrl: "https://backend.composio.dev/api/v3/toolkits/auth/callback", snippet: "// snippet" },
     agentPrompt: "Do the agent steps; stop at human steps.",
   },
 };

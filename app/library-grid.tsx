@@ -17,10 +17,11 @@ export function LibraryGrid({ guides, managed }: { guides: StoredGuide[]; manage
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
 
   const managedSet = useMemo(() => new Set(managed), [managed]);
+  const isManagedSlug = (slug: string) => managedSet.has(slug) || managedSet.has(slug.replace(/-/g, "_"));
 
   const filtered = guides.filter((g) => {
     if (difficulties.size > 0 && !difficulties.has(g.verdict.difficulty as Difficulty)) return false;
-    const isManaged = managedSet.has(g.app.slug);
+    const isManaged = isManagedSlug(g.app.slug);
     if (availability === "managed" && !isManaged) return false;
     if (availability === "byo" && isManaged) return false;
     return true;
@@ -61,7 +62,7 @@ export function LibraryGrid({ guides, managed }: { guides: StoredGuide[]; manage
                   <div className="font-semibold">{g.app.name}</div>
                   <div className="flex gap-2">
                     <Badge tone={DIFFICULTY_TONE[g.verdict.difficulty as Difficulty]}>{g.verdict.difficulty}</Badge>
-                    {managedSet.has(g.app.slug) && <Badge tone="neutral">managed available</Badge>}
+                    {isManagedSlug(g.app.slug) && <Badge tone="neutral">managed available</Badge>}
                   </div>
                 </div>
                 <p className="text-sm opacity-80">{g.verdict.summary}</p>

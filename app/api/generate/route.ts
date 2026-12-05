@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       const close = () => { if (!closed) { closed = true; controller.close(); } };
       try {
         send({ status: `Resolving "${raw}" → ${slug}` });
-        const existing = force ? null : readGuide(slug);
+        const existing = force ? null : await readGuide(slug);
         if (existing) {
           send({ status: `Cached guide for ${existing.app.name}` });
           send({ slug });
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
         const managed = managedList();
         const managedHit = managed.includes(slug) || managed.includes(slug.replace(/-/g, "_"));
 
-        // --- Step 1: research with Google Search grounding → markdown summary. ---
+        // --- Step 1: research → markdown summary. Grounding is off (needs billing); can be re-enabled by passing tools: [{ googleSearch: {} }] to config. ---
         send({ status: "Agent starting (Gemini 3.5 Flash Lite)…" });
         const researchPrompt = `Research how a developer sets up a custom OAuth app for "${raw}" to use with Composio.
 
@@ -126,7 +126,7 @@ ${research}`;
         }
         const guide = Guide.parse(parsed);
         guide.app.slug = slug; // our normalized slug wins; URL uses it
-        writeGenerated(guide);
+        await writeGenerated(guide);
         send({ status: `Saved ${guide.app.name}` });
         send({ slug });
       } catch (e) {

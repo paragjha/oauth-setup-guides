@@ -46,7 +46,7 @@ export default function Methodology() {
           <li>No guide has been through a real end-to-end OAuth-app setup attempt by us yet; all four curated guides are agent_generated.</li>
           <li>Approval timelines (Google verification, Slack App Directory, LinkedIn Partner Program) have no published SLAs; our ranges come from provider docs and agency reports, not a measured sample.</li>
           <li>The Composio managed list is a snapshot (fetched 2026-12-05). Use the API (<code>composio_managed_auth_schemes</code>) at runtime for up-to-date truth.</li>
-          <li>The live generate box is a stub; the schema and route are wired, the LLM call is the one line you drop in.</li>
+          <li>Live generation runs on Gemini model memory without Google Search grounding (grounding needs billing on AI Studio). A generated guide's URLs reflect what the model remembers, not a live fetch — treat them as leads to verify.</li>
         </ul>
       </Card>
     </div>

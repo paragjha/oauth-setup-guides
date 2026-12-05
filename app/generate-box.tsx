@@ -26,20 +26,28 @@ export function GenerateBox() {
       if (!res.body) throw new Error("No stream");
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      let buf = "";
+      const handle = (line: string) => {
+        if (!line) return;
+        try {
+          const evt = JSON.parse(line);
+          if (evt.status) setStatus(evt.status);
+          if (evt.error) { gotError = evt.error; setError(evt.error); }
+          if (evt.slug) finalSlug = evt.slug;
+        } catch {
+          /* ignore malformed lines */
+        }
+      };
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        for (const line of decoder.decode(value).split("\n").filter(Boolean)) {
-          try {
-            const evt = JSON.parse(line);
-            if (evt.status) setStatus(evt.status);
-            if (evt.error) { gotError = evt.error; setError(evt.error); }
-            if (evt.slug) finalSlug = evt.slug;
-          } catch {
-            /* ignore partial lines */
-          }
-        }
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) handle(line);
       }
+      buf += decoder.decode();
+      for (const line of buf.split("\n")) handle(line);
       if (finalSlug) router.push(`/guides/${finalSlug}`);
       else if (!gotError) setError("Agent did not return a guide.");
     } catch (e) {
