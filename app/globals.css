@@ -23,33 +23,6 @@ pre {
 .bg-black\/20 { background: #fff !important; }
 .opacity-60, .opacity-70, .opacity-80, .opacity-90 { opacity: 1 !important; color: var(--hg-color-muted); }
 
-/* AI "thinking" orb: plain CSS, since the opacity utilities above are overridden. */
-.thinking-orb {
-  position: relative;
-  display: inline-block;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  overflow: hidden;
-  background: radial-gradient(circle at 32% 28%, #e0e7ff 0%, #818cf8 34%, #6366f1 58%, #0ea5e9 100%);
-  animation: orb-breathe 2.4s ease-in-out infinite, orb-glow 2.4s ease-in-out infinite;
-}
-.thinking-orb::after {
-  content: "";
-  position: absolute;
-  inset: -35%;
-  background: conic-gradient(from 0deg, transparent 0%, rgba(255,255,255,.65) 18%, transparent 38%, rgba(56,189,248,.55) 62%, transparent 82%);
-  mix-blend-mode: soft-light;
-  animation: orb-spin 2.2s linear infinite;
-}
-@keyframes orb-breathe { 0%, 100% { transform: scale(.9); } 50% { transform: scale(1.04); } }
-@keyframes orb-glow { 0%, 100% { box-shadow: 0 0 10px rgba(99,102,241,.35); } 50% { box-shadow: 0 0 26px rgba(14,165,233,.55); } }
-@keyframes orb-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .thinking-orb, .thinking-orb::after { animation: none; }
-}
-
 /* Semantic tint variables – light defaults, dark overrides below */
 :root {
   --tint-surface: #f9fafb;

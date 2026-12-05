@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Layers, Link2, Search, Sparkles, X } from "lucide-react";
+import { ThinkingOrb } from "@heigin/ui";
 import { Button } from "@/heigin/components/ui/button";
 import { Card } from "@/heigin/components/ui/card";
 
@@ -130,7 +131,7 @@ export function GenerateBox() {
                         ) : done ? (
                           <span className="flex size-6 items-center justify-center rounded-full bg-emerald-500 text-[var(--hg-color-on-accent)]"><Check className="size-3.5" aria-hidden="true" /></span>
                         ) : active ? (
-                          <span className="thinking-orb" style={{ width: 20, height: 20 }} aria-hidden="true" />
+                          <ThinkingOrb state="working" />
                         ) : (
                           <span className="size-2.5 rounded-full" style={{ background: "var(--tint-step-dot)" }} aria-hidden="true" />
                         )}
@@ -148,7 +149,7 @@ export function GenerateBox() {
 
             <div className="rounded-xl border border-[var(--hg-color-border)] p-4 self-start" style={{ background: "var(--tint-surface)" }}>
               <div className="flex items-center gap-3">
-                {running ? <span className="thinking-orb" aria-hidden="true" /> : (
+                {running ? <ThinkingOrb state="working" /> : (
                   <span className="flex size-10 items-center justify-center rounded-full" style={{ background: "var(--tint-red-bg)", color: "var(--tint-red-text)" }}><X className="size-5" aria-hidden="true" /></span>
                 )}
                 <div className="min-w-0 flex-1">
