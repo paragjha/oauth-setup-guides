@@ -18,7 +18,7 @@ function rateLimit(ip: string, max = 5, windowMs = 60_000) {
 }
 
 export async function POST(req: NextRequest) {
-  const { input } = (await req.json().catch(() => ({ input: "" }))) as { input?: string };
+  const { input, force } = (await req.json().catch(() => ({ input: "" }))) as { input?: string; force?: boolean };
   const raw = (input ?? "").trim();
   if (!raw) return new Response("input required", { status: 400 });
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       const close = () => { if (!closed) { closed = true; controller.close(); } };
       try {
         send({ status: `Resolving "${raw}" → ${slug}` });
-        const existing = readGuide(slug);
+        const existing = force ? null : readGuide(slug);
         if (existing) {
           send({ status: `Cached guide for ${existing.app.name}` });
           send({ slug });

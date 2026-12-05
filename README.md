@@ -11,7 +11,7 @@ Existing docs cover the *steps*. What they don't tell you is **should I even do 
 - **Four curated guides** spanning the difficulty spectrum: [GitHub](guides/github.json) (easy), [Slack](guides/slack.json) (medium, with a paste-in app manifest), [Gmail](guides/gmail.json) (hard — scope tiers, verification, CASA assessment), [LinkedIn](guides/linkedin.json) (gated — Partner Program with no SLA).
 - **A shared schema** ([lib/guide.ts](lib/guide.ts)) used by both the curated JSON and the live agent. Every claim carries an evidence badge: `tested` / `sourced` / `uncertain`, with a link. Every blocker has a `howToProceed` workaround. Every step is tagged `agent` / `agent_drafts` / `human`.
 - **A starter kit** per app (the "component" equivalent of a shadcn block): console field values with copy buttons, a paste-in manifest where the provider supports one, the Composio wiring snippet, and an agent-handoff prompt you can paste into Claude Code or Cursor that stops at every human step.
-- **A live generation box** — submit an app name or URL and the agent fills in the same schema. Scaffolded; the Claude call itself is one function body away (see [Live generation](#live-generation)).
+- **A live generation box** — submit an app name or URL and the agent fills in the same schema, zod-validated and cached by slug (see [Live generation](#live-generation)).
 - **A snapshot** of Composio's managed-OAuth list ([data/composio-managed.json](data/composio-managed.json), 139 slugs) so we don't hit `docs.composio.dev` on every generation.
 
 ## Run it
@@ -27,10 +27,11 @@ Node 20+. The one dependency with a quirk: Base UI (via HeiGin components) needs
 
 ## Live generation
 
-[app/api/generate/route.ts](app/api/generate/route.ts) is a stub right now: it resolves the user's input to a slug, returns a cached guide if there is one, and otherwise tells the user the live agent isn't wired up. To turn it on:
+[app/api/generate/route.ts](app/api/generate/route.ts) runs two Gemini 3.5 Flash Lite calls — research in markdown, then format into the `Guide` schema via `responseJsonSchema` — zod-validates, caches by slug, and streams NDJSON progress to the UI. To turn it on:
 
-1. Put `GEMINI_API_KEY=...` in `.env.local` (gitignored). Free-tier Google AI Studio keys work; your usage is yours to watch.
-2. Nothing else is needed — the route runs two Gemini 2.5 Flash calls (research with Google Search grounding, then format into the `Guide` schema), zod-validates, caches by slug, and streams NDJSON progress to the UI.
+1. Put `GEMINI_API_KEY=...` in `.env.local` (gitignored). A free-tier Google AI Studio key is enough; usage is yours to watch.
+
+Google Search grounding is deliberately off — it requires billing on the AI Studio project. The research step runs on the model's own knowledge, so generated guides stay `agent_generated` and their URLs are not live-verified. Flip the `tools: [{ googleSearch: {} }]` config back on in the route if you've enabled billing and want fresher citations.
 
 Swapping the provider: all of this lives in `app/api/generate/route.ts`. The schema, UI, cache and storage don't know which LLM is behind the box.
 
@@ -46,8 +47,8 @@ Swapping the provider: all of this lives in `app/api/generate/route.ts`. The sch
 
 - All four curated guides are `agent_generated`. No real end-to-end OAuth-app setup was done; step labels in provider consoles may have drifted since Composio's own screenshots. [docs/verification.md](docs/verification.md) names what was and wasn't checked.
 - Approval timelines (Google verification, Slack App Directory, LinkedIn Partner Program) are provider-published ranges or agency reports; none is a measured sample.
-- The live generation route is a stub (see above).
-- The `/api/generate` rate limit, Vercel Blob storage for generated guides, and deployment to Vercel are not wired — local `.data/` works for dev. On Vercel these need `BLOB_READ_WRITE_TOKEN` (the store throws a clear error if missing).
+- Live generation runs without Google Search grounding, so a generated guide's URLs reflect what the model remembers, not what's live right now — hence the `agent_generated` label.
+- The `/api/generate` rate limit is in-memory per worker (resets on cold start). Vercel Blob storage and deployment to Vercel are wired in `lib/store.ts` but not exercised in production; on Vercel these need `BLOB_READ_WRITE_TOKEN` (the store throws a clear error if missing).
 - `slugify` picks the label before the TLD, which gets multi-part TLDs (`.co.uk`) and marketing subdomains wrong. The agent's canonical slug is meant to override.
 
 ## Credits
