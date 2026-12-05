@@ -28,20 +28,20 @@ export async function POST(req: NextRequest) {
   const slug = slugify(raw);
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (obj: unknown) => controller.enqueue(line(obj));
+      let closed = false;
+      const send = (obj: unknown) => { if (!closed) controller.enqueue(line(obj)); };
+      const close = () => { if (!closed) { closed = true; controller.close(); } };
       try {
         send({ status: `Resolving "${raw}" → ${slug}` });
         const existing = readGuide(slug);
         if (existing) {
           send({ status: `Cached guide for ${existing.app.name}` });
           send({ slug });
-          controller.close();
           return;
         }
         const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
         if (!apiKey) {
           send({ error: `No cached guide for "${slug}" and GEMINI_API_KEY is not set. Add it to .env.local.` });
-          controller.close();
           return;
         }
 
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
         const managedHit = managed.includes(slug) || managed.includes(slug.replace(/-/g, "_"));
 
         // --- Step 1: research with Google Search grounding → markdown summary. ---
-        send({ status: "Agent starting (Gemini 2.5 Flash + Google Search)…" });
+        send({ status: "Agent starting (Gemini 3.5 Flash Lite)…" });
         const researchPrompt = `Research how a developer sets up a custom OAuth app for "${raw}" to use with Composio.
 
 Facts you must find and name sources for:
@@ -63,14 +63,13 @@ Facts you must find and name sources for:
 - Known gotchas and workarounds (e.g. domain verification, testing-mode expiries, scope gates).
 - Three reasons a developer would bring their own app even when managed OAuth exists.
 
-Use Google Search freely. Quote URLs for every non-obvious claim. Flag anything you cannot verify as "uncertain".
+Quote URLs you are confident about (official developer portals, Composio docs). Flag anything you cannot verify as "uncertain".
 
 Keep the output as plain markdown, under 2000 words. This research is the only source the formatter sees.`;
 
         const researchStream = await ai.models.generateContentStream({
-          model: "gemini-2.5-flash",
+          model: "gemini-3.5-flash-lite",
           contents: researchPrompt,
-          config: { tools: [{ googleSearch: {} }] },
         });
 
         let research = "";
@@ -85,7 +84,6 @@ Keep the output as plain markdown, under 2000 words. This research is the only s
         }
         if (!research.trim()) {
           send({ error: "Research step returned no text (Gemini may have declined)." });
-          controller.close();
           return;
         }
         send({ status: `Research done (${research.length} chars). Formatting to schema…` });
@@ -110,7 +108,7 @@ RESEARCH:
 ${research}`;
 
         const formatResp = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+          model: "gemini-3.5-flash-lite",
           contents: formatPrompt,
           config: { responseMimeType: "application/json", responseJsonSchema: jsonSchema },
         });
@@ -118,14 +116,12 @@ ${research}`;
         const jsonText = formatResp.text ?? "";
         if (!jsonText.trim()) {
           send({ error: "Format step returned no JSON." });
-          controller.close();
           return;
         }
         let parsed: unknown;
         try { parsed = JSON.parse(jsonText); }
         catch (e) {
           send({ error: `Model returned invalid JSON: ${(e as Error).message}` });
-          controller.close();
           return;
         }
         const guide = Guide.parse(parsed);
@@ -134,9 +130,10 @@ ${research}`;
         send({ status: `Saved ${guide.app.name}` });
         send({ slug });
       } catch (e) {
+        console.error("[generate]", e);
         send({ error: e instanceof Error ? e.message : String(e) });
       } finally {
-        controller.close();
+        close();
       }
     },
   });
