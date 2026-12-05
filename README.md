@@ -29,10 +29,10 @@ Node 20+. The one dependency with a quirk: Base UI (via HeiGin components) needs
 
 [app/api/generate/route.ts](app/api/generate/route.ts) is a stub right now: it resolves the user's input to a slug, returns a cached guide if there is one, and otherwise tells the user the live agent isn't wired up. To turn it on:
 
-1. Put `ANTHROPIC_API_KEY=sk-ant-...` in `.env.local` (gitignored). Your API spend is yours to watch.
-2. In the route, drop in a streamed Claude call with `web_search` and `web_fetch` server tools, structured output constrained to the `Guide` zod schema, and the Composio snapshot injected as system context. Keep the SSE progress lines the UI already reads.
+1. Put `GEMINI_API_KEY=...` in `.env.local` (gitignored). Free-tier Google AI Studio keys work; your usage is yours to watch.
+2. Nothing else is needed — the route runs two Gemini 2.5 Flash calls (research with Google Search grounding, then format into the `Guide` schema), zod-validates, caches by slug, and streams NDJSON progress to the UI.
 
-We stopped short of wiring the live LLM call because the user hadn't decided which API to use yet. Everything else — the input box, the SSE progress stream, slug normalization, cache-by-slug, redirect to permalink, persistent storage — is already in place.
+Swapping the provider: all of this lives in `app/api/generate/route.ts`. The schema, UI, cache and storage don't know which LLM is behind the box.
 
 ## Key decisions
 

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import { slugify, Guide } from "@/lib/guide";
 import { readGuide, writeGenerated, managedList } from "@/lib/store";
 
@@ -8,7 +8,6 @@ export const maxDuration = 300;
 
 function line(obj: unknown) { return new TextEncoder().encode(JSON.stringify(obj) + "\n"); }
 
-// Minimal in-memory rate limit — per cold start, not per user. shortcut: enough for a demo, not production.
 const recent = new Map<string, number[]>();
 function rateLimit(ip: string, max = 5, windowMs = 60_000) {
   const now = Date.now();
@@ -39,74 +38,98 @@ export async function POST(req: NextRequest) {
           controller.close();
           return;
         }
-        if (!process.env.ANTHROPIC_API_KEY) {
-          send({ error: `No cached guide for "${slug}" and ANTHROPIC_API_KEY is not set. Add it to .env.local.` });
+        const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+        if (!apiKey) {
+          send({ error: `No cached guide for "${slug}" and GEMINI_API_KEY is not set. Add it to .env.local.` });
           controller.close();
           return;
         }
 
-        const client = new Anthropic();
+        const ai = new GoogleGenAI({ apiKey });
         const managed = managedList();
         const managedHit = managed.includes(slug) || managed.includes(slug.replace(/-/g, "_"));
-        send({ status: "Agent starting (Claude Sonnet 5.5 + web search)…" });
 
-        const system = `You produce one OAuth-setup guide as structured JSON that validates against the provided schema.
+        // --- Step 1: research with Google Search grounding → markdown summary. ---
+        send({ status: "Agent starting (Gemini 2.5 Flash + Google Search)…" });
+        const researchPrompt = `Research how a developer sets up a custom OAuth app for "${raw}" to use with Composio.
 
-Research order:
-1. Composio's per-app guide at https://composio.dev/auth/${slug} (or similar); then
-2. the provider's own developer docs.
-Composio's managed-OAuth directory is snapshotted — ${managedHit ? `"${slug}" IS in the managed list.` : `"${slug}" is NOT in the managed list we snapshotted.`}
-Composio's current OAuth callback URL is https://backend.composio.dev/api/v3/toolkits/auth/callback.
+Facts you must find and name sources for:
+- Does Composio have a managed OAuth app for this toolkit? (Snapshot says: ${managedHit ? "YES" : "NO"}.)
+- Official Composio per-app guide, if one exists (try https://composio.dev/auth/${slug}).
+- Provider's developer-portal URL where the OAuth app is created.
+- Required console fields (name, redirect URI, scopes, policy URLs).
+- Whether the provider supports a manifest / one-paste app creation.
+- Review or approval requirements: business verification, partner program, security assessment, scope tiers, review timelines (quote the provider's own pages).
+- Known gotchas and workarounds (e.g. domain verification, testing-mode expiries, scope gates).
+- Three reasons a developer would bring their own app even when managed OAuth exists.
 
-Rules for the guide:
-- Lead with a verdict: difficulty (easy/medium/hard/gated), one-sentence summary.
-- Separate "your effort" (hours) from "approval wait" (per path: testing / sensitive / restricted / partner / etc).
-- Every blocker needs a concrete \`howToProceed\` workaround, not just the obstacle.
-- Tag every step with owner: \`agent\` (reads docs, prepares config), \`agent_drafts\` (agent drafts, user submits), \`human\` (sign in, pay, verify identity, record a video, wait).
-- Every claim has an \`evidence\` object: \`sourced\` with a real URL when you have one, \`uncertain\` otherwise. Never claim \`tested\`.
-- Starter kit: console field values, optional manifest (YAML/JSON where the provider supports one), a Composio session snippet in Python, and an agent-handoff prompt that stops at human steps.
-- Keep slug lowercase kebab-case. Website is the provider's main developer docs or product URL.
-- Set verificationStatus to "agent_generated". checkedOn today (ISO).`;
+Use Google Search freely. Quote URLs for every non-obvious claim. Flag anything you cannot verify as "uncertain".
 
-        const userMsg = `App: ${raw}\nNormalized slug: ${slug}\n\nResearch and produce the guide now.`;
+Keep the output as plain markdown, under 2000 words. This research is the only source the formatter sees.`;
 
-        // One request, server-side web tools do the research. Stream so long runs don't hit HTTP timeout.
-        const sdkStream = client.messages.stream({
-          model: "claude-sonnet-5-5",
-          max_tokens: 16000,
-          output_config: { format: zodOutputFormat(Guide), effort: "medium" },
-          tools: [
-            // Dynamic filtering needs the _20260209 variant; capped to avoid runaway tool loops.
-            { type: "web_search_20260209", name: "web_search", max_uses: 6 },
-            { type: "web_fetch_20260209", name: "web_fetch", max_uses: 4 },
-          ],
-          system,
-          messages: [{ role: "user", content: userMsg }],
+        const researchStream = await ai.models.generateContentStream({
+          model: "gemini-2.5-flash",
+          contents: researchPrompt,
+          config: { tools: [{ googleSearch: {} }] },
         });
 
-        sdkStream.on("contentBlock", (block) => {
-          if (block.type === "server_tool_use" && block.name) send({ status: `${block.name}…` });
-          if (block.type === "web_search_tool_result") send({ status: "web_search results in" });
-          if (block.type === "web_fetch_tool_result") send({ status: "web_fetch result in" });
-        });
-
-        const final = await sdkStream.finalMessage();
-        if (final.stop_reason === "refusal") {
-          send({ error: `Model declined: ${final.stop_details?.explanation ?? "refusal"}` });
+        let research = "";
+        let chunks = 0;
+        for await (const chunk of researchStream) {
+          const text = chunk.text ?? "";
+          if (text) {
+            research += text;
+            chunks++;
+            if (chunks % 5 === 0) send({ status: `researching… (${research.length} chars)` });
+          }
+        }
+        if (!research.trim()) {
+          send({ error: "Research step returned no text (Gemini may have declined)." });
           controller.close();
           return;
         }
+        send({ status: `Research done (${research.length} chars). Formatting to schema…` });
 
-        // Parse the structured output. parsed_output is populated by zodOutputFormat.
-        const parsed = (final as unknown as { parsed_output?: unknown }).parsed_output;
-        if (!parsed) {
-          send({ error: "Model returned no structured output." });
+        // --- Step 2: format into our Guide schema. No grounding here — Gemini supports schema only without tools. ---
+        const jsonSchema = z.toJSONSchema(Guide);
+        const formatPrompt = `Convert the research below into a single JSON object that validates against the response schema.
+
+Rules:
+- app.slug must be "${slug}". app.name is the canonical product name. website is the provider's main developer docs or product URL.
+- checkedOn is today's date, ISO (YYYY-MM-DD).
+- verificationStatus is "agent_generated".
+- Lead with a one-sentence verdict; difficulty ∈ {easy, medium, hard, gated}.
+- Separate "your effort" (hours) from "approval wait" (per path).
+- Every blocker needs a concrete howToProceed workaround.
+- Tag every step with owner: "agent" (reads docs, prepares config), "agent_drafts" (agent drafts, user submits), "human" (sign in, pay, verify identity, record a video, wait).
+- Every claim's evidence is {level: "sourced", sourceUrl} when the research names a URL, else {level: "uncertain", note}. Never "tested".
+- Composio's current OAuth callback URL is https://backend.composio.dev/api/v3/toolkits/auth/callback.
+- Starter kit: console field values, optional manifest if the provider supports one, a Composio Python snippet (session with auth_configs), and an agent-handoff prompt that stops at every human step.
+
+RESEARCH:
+${research}`;
+
+        const formatResp = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: formatPrompt,
+          config: { responseMimeType: "application/json", responseJsonSchema: jsonSchema },
+        });
+
+        const jsonText = formatResp.text ?? "";
+        if (!jsonText.trim()) {
+          send({ error: "Format step returned no JSON." });
+          controller.close();
+          return;
+        }
+        let parsed: unknown;
+        try { parsed = JSON.parse(jsonText); }
+        catch (e) {
+          send({ error: `Model returned invalid JSON: ${(e as Error).message}` });
           controller.close();
           return;
         }
         const guide = Guide.parse(parsed);
-        // Prefer our normalized slug over the model's — the URL uses it.
-        guide.app.slug = slug;
+        guide.app.slug = slug; // our normalized slug wins; URL uses it
         writeGenerated(guide);
         send({ status: `Saved ${guide.app.name}` });
         send({ slug });
