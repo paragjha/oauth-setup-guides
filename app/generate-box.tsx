@@ -14,6 +14,8 @@ export function GenerateBox() {
   async function run() {
     setError(null);
     setStatus("Contacting agent…");
+    let gotError: string | null = null;
+    let finalSlug: string | null = null;
     try {
       const res = await fetch("/api/generate", {
         method: "POST",
@@ -23,7 +25,6 @@ export function GenerateBox() {
       if (!res.body) throw new Error("No stream");
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let finalSlug: string | null = null;
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -31,7 +32,7 @@ export function GenerateBox() {
           try {
             const evt = JSON.parse(line);
             if (evt.status) setStatus(evt.status);
-            if (evt.error) setError(evt.error);
+            if (evt.error) { gotError = evt.error; setError(evt.error); }
             if (evt.slug) finalSlug = evt.slug;
           } catch {
             /* ignore partial lines */
@@ -39,7 +40,7 @@ export function GenerateBox() {
         }
       }
       if (finalSlug) router.push(`/guides/${finalSlug}`);
-      else if (!error) setError("Agent did not return a guide.");
+      else if (!gotError) setError("Agent did not return a guide.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

@@ -2,11 +2,23 @@
 @import "../heigin/styles/tokens.css";
 
 body {
-  background: var(--hg-color-background, #0b0d10);
-  color: var(--hg-color-text, #e7eaee);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  background: var(--hg-color-bg);
+  color: var(--hg-color-ink);
+  font-family: var(--hg-font-family-sans);
 }
 
 a { color: inherit; text-underline-offset: 2px; }
-code, pre { font-family: var(--font-geist-mono), ui-monospace, monospace; }
-pre { background: #0f1115; padding: 12px 14px; border-radius: 8px; overflow: auto; font-size: 12.5px; }
+code, pre { font-family: var(--hg-font-family-mono); }
+pre {
+  background: #f7f7f7;
+  color: #1f1f1f;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow: auto;
+  font-size: 12.5px;
+  border: 1px solid var(--hg-color-border);
+}
+.border-white\/10 { border-color: var(--hg-color-border) !important; }
+.border-white\/5 { border-color: var(--hg-color-border) !important; }
+.bg-black\/20 { background: #fff !important; }
+.opacity-60, .opacity-70, .opacity-80, .opacity-90 { opacity: 1 !important; color: var(--hg-color-muted); }
